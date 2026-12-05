@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+	<title>Suzy Says!</title>
+	<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0, user-scalable=no">
+	<link rel="icon" type="image/png" href="icons/icon-512.png">
+	<link rel="stylesheet" href="style.css">
+	<script>
+	  if (!window.chrome) window.chrome = {};
+	  if (!window.chrome.webview) {
+	    window.chrome.webview = {
+	      addEventListener: function() {},
+	      removeEventListener: function() {},
+	      postMessage: function() {},
+	      hostObjects: {
+	        sync: new Proxy({}, { get: () => () => {} }),
+	        async: new Proxy({}, { get: () => async () => {} })
+	      }
+	    };
+	  }
+	  if (screen.orientation && screen.orientation.lock) {
+	    screen.orientation.lock = () => Promise.resolve();
+	  }
+	  const origReqFS = Element.prototype.requestFullscreen;
+	  Element.prototype.requestFullscreen = function(...args) {
+	    return origReqFS.apply(this, args).catch(() => {});
+	  };
+
+	  const origReqPL = Element.prototype.requestPointerLock;
+	  Element.prototype.requestPointerLock = function(...args) {
+	    const res = origReqPL.apply(this, args);
+	    if (res && res.catch) return res.catch(() => {});
+	    return res;
+	  };
+
+	  function c3SiqnalGonder(handler, data) {
+	    const rt = window.c3_runtimeInterface;
+	    if (!rt) return;
+	    if (typeof rt._OnLocalRuntimeMessageFromDOM === "function") {
+	      rt._OnLocalRuntimeMessageFromDOM({
+	        type: "event",
+	        component: "mouse",
+	        handler: handler,
+	        dispatchOpts: null,
+	        data: data,
+	        responseId: null
+	      });
+	    }
+	  }
+
+	  let hereketAktivdir = false;
+
+	  // W, A, S, D və ya Space basıldıqda hərəkət rejimini aç və kursoru gizlət
+	  window.addEventListener("keydown", (e) => {
+	    if (["KeyW", "KeyA", "KeyS", "KeyD", "Space"].includes(e.code)) {
+	      hereketAktivdir = true;
+	      const canvas = document.querySelector("canvas");
+	      if (canvas && !document.pointerLockElement) {
+	        canvas.focus();
+	        canvas.requestPointerLock();
+	      }
+	    }
+	  });
+
+	  // Hərəkət rejimi aktivdirsə və ekrana kliklənərsə yenidən gizlət
+	  window.addEventListener("pointerdown", () => {
+	    window.focus();
+	    const canvas = document.querySelector("canvas");
+	    if (canvas) canvas.focus();
+	    if (hereketAktivdir && canvas && !document.pointerLockElement) {
+	      canvas.requestPointerLock();
+	    }
+	  });
+
+	  // PointerLock dəyişəndə (ESC və ya kilid) Construct 3-ə xəbər ver
+	  document.addEventListener("pointerlockchange", () => {
+	    const kilidli = !!document.pointerLockElement;
+	    const canvas = document.querySelector("canvas");
+	    if (canvas) {
+	      canvas.style.cursor = kilidli ? "none" : "default";
+	    }
+	    c3SiqnalGonder("pointer-lock-change", { hasPointerLock: kilidli });
+	  });
+
+	  // Siçan tərpəndikcə Construct 3-ün gözlədiyi dəqiq 'wrapper-pointer-lock-movement' mesajını göndər
+	  window.addEventListener("mousemove", (e) => {
+	    if (document.pointerLockElement) {
+	      c3SiqnalGonder("wrapper-pointer-lock-movement", {
+	        movementX: e.movementX || 0,
+	        movementY: e.movementY || 0
+	      });
+	    }
+	  });
+	</script>
+</head> 
+<body>
+	<script src="scripts/modernjscheck.js"></script>
+	<script src="scripts/supportcheck.js"></script>
+	<script src="scripts/main.js" type="module"></script>
+</body> 
+</html>
