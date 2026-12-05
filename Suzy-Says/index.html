@@ -52,7 +52,7 @@
 	  let hereketAktivdir = false;
 
 	  // W, A, S, D və ya Space basıldıqda hərəkət rejimini aç və kursoru gizlət
-	  window.addEventListener("keydown", (e) => {
+	  window.addEventListener("keydown", (e) => { if (e.code === "Escape" && window.parent) window.parent.postMessage("esc_basildi", "*");
 	    if (["KeyW", "KeyA", "KeyS", "KeyD", "Space"].includes(e.code)) {
 	      hereketAktivdir = true;
 	      const canvas = document.querySelector("canvas");
@@ -100,3 +100,4 @@
 	<script src="scripts/main.js" type="module"></script>
 </body> 
 </html>
+
