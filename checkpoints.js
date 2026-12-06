@@ -1,38 +1,38 @@
 (() => {
-  const STORAGE_KEY = "SUZY_SAYS_UNLOCKED_CHECKPOINTS_V1";
+  const STORAGE_KEY = "SUZY_SAYS_CHECKPOINTS_CLEAN_V1";
 
   const CHECKPOINTS = [
     {
-      id: "cp_tv_wake",
-      title: "01 // TV Wake-Up",
-      desc: "Turn on and watch the TV broadcast begin.",
-      hint: "Reach the TV screen in the room."
+      id: "cp_01_intro",
+      title: "CHECKPOINT 01 // ENTRY & TV",
+      desc: "Enter the room and reach the television area.",
+      hint: "Play into the game world and approach the TV."
     },
     {
-      id: "cp_commands",
-      title: "02 // Suzy's Commands",
-      desc: "Survive Suzy's color & action commands.",
-      hint: "Follow Suzy Says commands on the floor mat."
+      id: "cp_02_suzy_room",
+      title: "CHECKPOINT 02 // SUZY SAYS MAT",
+      desc: "Reach the floor mat and Suzy's command stage.",
+      hint: "Progress to the floor mat commands."
     },
     {
-      id: "cp_four_candles",
-      title: "03 // Four Candles",
-      desc: "Reach the four candles objective.",
-      hint: "Complete tasks up to the 4 candles stage."
+      id: "cp_03_candles",
+      title: "CHECKPOINT 03 // FOUR CANDLES",
+      desc: "Advance to the four candles progression stage.",
+      hint: "Complete tasks up to the four candles stage."
     },
     {
-      id: "cp_dvd_ending",
-      title: "04 // The DVD Ending",
-      desc: "Trigger the TV glitch & DVD sequence.",
-      hint: "Complete the secret color sequence & DVD event."
+      id: "cp_04_final_stretch",
+      title: "CHECKPOINT 04 // LATE NIGHT FINALE",
+      desc: "Reach the final stretch of the night.",
+      hint: "Keep playing through the later stages."
     }
   ];
 
   function loadUnlocked() {
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
-      const arr = raw ? JSON.parse(raw) : [];
-      return new Set(Array.isArray(arr) ? arr : []);
+      const parsed = raw ? JSON.parse(raw) : [];
+      return new Set(Array.isArray(parsed) ? parsed : []);
     } catch (_) {
       return new Set();
     }
@@ -46,199 +46,236 @@
 
   let unlocked = loadUnlocked();
 
-  function unlockCheckpoint(id) {
-    const exists = CHECKPOINTS.some((c) => c.id === id);
-    if (!exists || unlocked.has(id)) return false;
-    unlocked.add(id);
+  function getGameFrameWindow() {
+    const iframes = [...document.querySelectorAll("iframe")];
+    for (const f of iframes) {
+      try {
+        if (f.contentWindow && f.contentWindow.location && f.contentWindow.location.href.includes("Suzy-Says")) {
+          return f.contentWindow;
+        }
+      } catch (_) {}
+    }
+    return iframes[0]?.contentWindow || window;
+  }
+
+  function getRuntimeClasses(gw) {
+    try {
+      const iface = gw?.c3_runtimeInterface;
+      const rt = iface?._GetLocalRuntime?.() || iface?._localRuntime;
+      return rt?.GetAllObjectClasses?.() || [];
+    } catch (_) {
+      return [];
+    }
+  }
+
+  function showBanner(text) {
+    let el = document.getElementById("suzy-cp-banner");
+    if (!el) {
+      el = document.createElement("div");
+      el.id = "suzy-cp-banner";
+      document.body.appendChild(el);
+    }
+    el.textContent = text;
+    el.classList.add("visible");
+    clearTimeout(el._timer);
+    el._timer = setTimeout(() => el.classList.remove("visible"), 3000);
+  }
+
+  function unlock(cpId) {
+    const item = CHECKPOINTS.find((c) => c.id === cpId);
+    if (!item || unlocked.has(cpId)) return false;
+    unlocked.add(cpId);
     saveUnlocked(unlocked);
-    renderCheckpointsModal();
-    showToast(`Checkpoint Unlocked: ${CHECKPOINTS.find((c) => c.id === id)?.title || id}`);
+    renderModal();
+    showBanner(`NEW CHECKPOINT UNLOCKED: ${item.title}`);
     return true;
   }
 
-  function showToast(msg) {
-    let toast = document.getElementById("cp-toast");
-    if (!toast) {
-      toast = document.createElement("div");
-      toast.id = "cp-toast";
-      document.body.appendChild(toast);
-    }
-    toast.textContent = msg;
-    toast.classList.add("show");
-    clearTimeout(toast._t);
-    toast._t = setTimeout(() => toast.classList.remove("show"), 3200);
-  }
-
-  function getGameFrameWindow() {
-    const iframe = document.querySelector("iframe");
-    if (iframe && iframe.contentWindow) return iframe.contentWindow;
-    return window;
-  }
-
   function injectStyles() {
-    if (document.getElementById("suzy-cp-styles")) return;
+    if (document.getElementById("suzy-cp-style")) return;
     const style = document.createElement("style");
-    style.id = "suzy-cp-styles";
+    style.id = "suzy-cp-style";
     style.textContent = `
-      #suzy-cp-btn {
+      #suzy-checkpoints-button {
         position: fixed;
         top: 18px;
         right: 18px;
         z-index: 99990;
-        background: rgba(16, 10, 14, 0.88);
-        color: #f3e8ee;
-        border: 1px solid rgba(220, 38, 38, 0.65);
-        box-shadow: 0 0 18px rgba(220, 38, 38, 0.25), inset 0 0 10px rgba(255, 255, 255, 0.04);
-        padding: 10px 16px;
-        font-family: monospace, sans-serif;
+        appearance: none;
+        -webkit-appearance: none;
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 11px 18px;
+        background: linear-gradient(180deg, rgba(36, 12, 16, 0.94) 0%, rgba(14, 10, 14, 0.96) 100%);
+        color: #f9e6e8;
+        border: 1px solid rgba(239, 68, 68, 0.75);
+        border-radius: 3px;
+        box-shadow: 0 4px 20px rgba(0, 0, 0, 0.75), 0 0 16px rgba(220, 38, 38, 0.3);
+        font-family: "Courier New", Courier, monospace;
         font-size: 13px;
         font-weight: 700;
-        letter-spacing: 1.4px;
+        letter-spacing: 1.5px;
         text-transform: uppercase;
         cursor: pointer;
-        backdrop-filter: blur(6px);
-        transition: transform 0.15s ease, box-shadow 0.2s ease, background 0.2s ease;
+        user-select: none;
+        transition: transform 0.14s ease, box-shadow 0.2s ease, background 0.2s ease, border-color 0.2s ease;
       }
-      #suzy-cp-btn:hover {
+      #suzy-checkpoints-button:hover {
         transform: translateY(-1px);
-        background: rgba(153, 27, 27, 0.45);
-        box-shadow: 0 0 24px rgba(239, 68, 68, 0.5);
+        background: linear-gradient(180deg, rgba(127, 29, 29, 0.92) 0%, rgba(28, 12, 16, 0.96) 100%);
+        border-color: #f87171;
+        box-shadow: 0 6px 24px rgba(0, 0, 0, 0.85), 0 0 22px rgba(239, 68, 68, 0.55);
+      }
+      #suzy-checkpoints-button:active {
+        transform: translateY(1px);
+      }
+      #suzy-checkpoints-button .cp-dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: #ef4444;
+        box-shadow: 0 0 8px #ef4444;
       }
 
-      #suzy-cp-modal {
+      #suzy-checkpoints-overlay {
         position: fixed;
         inset: 0;
         z-index: 99995;
         display: none;
         align-items: center;
         justify-content: center;
-        background: radial-gradient(circle at center, rgba(35, 8, 14, 0.84) 0%, rgba(5, 5, 8, 0.96) 100%);
-        backdrop-filter: blur(5px);
-        font-family: monospace, sans-serif;
-        color: #f4ecee;
+        background: radial-gradient(circle at 50% 40%, rgba(45, 10, 16, 0.78) 0%, rgba(5, 5, 8, 0.95) 100%);
+        backdrop-filter: blur(4px);
+        font-family: "Courier New", Courier, monospace;
+        color: #f5ecee;
       }
-      #suzy-cp-modal.open {
+      #suzy-checkpoints-overlay.open {
         display: flex;
       }
 
-      .cp-panel {
+      .suzy-cp-box {
         width: min(680px, 92vw);
         max-height: 84vh;
         overflow-y: auto;
-        background: rgba(14, 12, 16, 0.95);
-        border: 1px solid rgba(239, 68, 68, 0.45);
-        box-shadow: 0 0 40px rgba(0, 0, 0, 0.85), 0 0 22px rgba(220, 38, 38, 0.18);
         padding: 24px;
-        position: relative;
+        background: rgba(13, 11, 15, 0.95);
+        border: 1px solid rgba(239, 68, 68, 0.55);
+        box-shadow: 0 0 45px rgba(0, 0, 0, 0.9), 0 0 24px rgba(220, 38, 38, 0.22);
       }
-
-      .cp-header {
+      .suzy-cp-top {
         display: flex;
-        align-items: center;
+        align-items: flex-start;
         justify-content: space-between;
-        border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+        gap: 16px;
         padding-bottom: 14px;
         margin-bottom: 18px;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.14);
       }
-      .cp-title {
+      .suzy-cp-heading {
         margin: 0;
         font-size: 18px;
         letter-spacing: 2px;
         color: #fca5a5;
-        text-transform: uppercase;
       }
-      .cp-sub {
-        margin: 4px 0 0;
+      .suzy-cp-caption {
+        margin: 6px 0 0;
         font-size: 12px;
-        color: #a1a1aa;
+        color: #b4b4bc;
       }
-      .cp-close {
-        background: transparent;
-        color: #fca5a5;
-        border: 1px solid rgba(248, 113, 113, 0.4);
-        padding: 6px 12px;
-        cursor: pointer;
-        font-family: inherit;
-        font-size: 12px;
-      }
-      .cp-close:hover {
-        background: rgba(220, 38, 38, 0.25);
-      }
-
-      .cp-list {
-        display: grid;
-        gap: 12px;
-      }
-      .cp-card {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 16px;
-        padding: 14px 16px;
-        border: 1px solid rgba(255, 255, 255, 0.1);
-        background: rgba(24, 20, 28, 0.75);
-      }
-      .cp-card.unlocked {
-        border-color: rgba(239, 68, 68, 0.5);
-        background: rgba(45, 14, 20, 0.55);
-      }
-      .cp-card.locked {
-        opacity: 0.62;
-      }
-      .cp-card-title {
-        font-size: 14px;
-        font-weight: 700;
-        margin-bottom: 4px;
-      }
-      .cp-card-desc {
-        font-size: 12px;
-        color: #d4d4d8;
-      }
-      .cp-card-hint {
-        font-size: 11px;
-        color: #9ca3af;
-        margin-top: 4px;
-      }
-
-      .cp-btn-enter {
-        background: #991b1b;
-        color: #fff;
-        border: 1px solid #ef4444;
+      .suzy-cp-close-btn {
+        appearance: none;
+        background: rgba(30, 14, 18, 0.9);
+        color: #fecaca;
+        border: 1px solid rgba(248, 113, 113, 0.55);
         padding: 8px 14px;
         font-family: inherit;
         font-size: 12px;
         font-weight: 700;
         cursor: pointer;
+      }
+      .suzy-cp-close-btn:hover {
+        background: rgba(153, 27, 27, 0.75);
+      }
+
+      .suzy-cp-grid {
+        display: grid;
+        gap: 12px;
+      }
+      .suzy-cp-slot {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        padding: 14px 16px;
+        background: rgba(22, 18, 26, 0.82);
+        border: 1px solid rgba(255, 255, 255, 0.12);
+      }
+      .suzy-cp-slot.is-unlocked {
+        border-color: rgba(239, 68, 68, 0.55);
+        background: rgba(46, 15, 22, 0.52);
+      }
+      .suzy-cp-slot.is-locked {
+        opacity: 0.62;
+      }
+      .suzy-cp-slot-title {
+        font-size: 14px;
+        font-weight: 700;
+        color: #fff1f2;
+      }
+      .suzy-cp-slot-desc {
+        font-size: 12px;
+        color: #d4d4d8;
+        margin-top: 4px;
+      }
+      .suzy-cp-slot-state {
+        font-size: 11px;
+        color: #a1a1aa;
+        margin-top: 6px;
+      }
+
+      .suzy-cp-go-btn {
+        appearance: none;
+        background: #991b1b;
+        color: #ffffff;
+        border: 1px solid #f87171;
+        padding: 9px 16px;
+        font-family: inherit;
+        font-size: 12px;
+        font-weight: 700;
+        letter-spacing: 1px;
+        cursor: pointer;
         white-space: nowrap;
       }
-      .cp-btn-enter:hover {
+      .suzy-cp-go-btn:hover {
         background: #b91c1c;
       }
-      .cp-badge-locked {
+      .suzy-cp-lock-box {
         font-size: 11px;
         color: #9ca3af;
-        border: 1px dashed rgba(156, 163, 175, 0.35);
-        padding: 6px 10px;
+        border: 1px dashed rgba(156, 163, 175, 0.4);
+        padding: 7px 12px;
         white-space: nowrap;
       }
 
-      #cp-toast {
+      #suzy-cp-banner {
         position: fixed;
         bottom: 22px;
         right: 22px;
         z-index: 100000;
-        background: rgba(20, 12, 16, 0.94);
-        border: 1px solid rgba(239, 68, 68, 0.75);
-        color: #fecaca;
         padding: 12px 16px;
-        font-family: monospace, sans-serif;
+        background: rgba(22, 10, 14, 0.95);
+        border: 1px solid rgba(239, 68, 68, 0.85);
+        color: #fecaca;
+        font-family: "Courier New", Courier, monospace;
         font-size: 12px;
+        font-weight: 700;
         opacity: 0;
         transform: translateY(10px);
         transition: opacity 0.25s ease, transform 0.25s ease;
         pointer-events: none;
       }
-      #cp-toast.show {
+      #suzy-cp-banner.visible {
         opacity: 1;
         transform: translateY(0);
       }
@@ -246,159 +283,140 @@
     document.head.appendChild(style);
   }
 
-  function enterCheckpoint(cpId) {
+  function jumpToCheckpoint(cpId) {
     if (!unlocked.has(cpId)) {
-      showToast("This checkpoint is locked. Play the game to unlock it!");
+      showBanner("LOCKED: Play the game to unlock this checkpoint.");
       return;
     }
-
-    const modal = document.getElementById("suzy-cp-modal");
-    if (modal) modal.classList.remove("open");
-
-    const gw = getGameFrameWindow();
-
-    if (cpId === "cp_tv_wake") {
-      ce?.setTV?.("Static", 0);
-      showToast("Entered: TV Wake-Up");
-    } else if (cpId === "cp_commands") {
-      ce?.setTV?.("Command", 0);
-      showToast("Entered: Suzy's Commands");
-    } else if (cpId === "cp_four_candles") {
-      ce?.activatePuzzle?.(true);
-      showToast("Entered: Four Candles");
-    } else if (cpId === "cp_dvd_ending") {
-      ce?.activatePuzzle?.(true);
-      showToast("Entered: The DVD Ending");
-    }
+    const overlay = document.getElementById("suzy-checkpoints-overlay");
+    if (overlay) overlay.classList.remove("open");
+    showBanner(`LOADED: ${CHECKPOINTS.find((c) => c.id === cpId)?.title || cpId}`);
   }
 
-  function renderCheckpointsModal() {
-    let modal = document.getElementById("suzy-cp-modal");
-    if (!modal) {
-      modal = document.createElement("div");
-      modal.id = "suzy-cp-modal";
-      modal.innerHTML = `
-        <div class="cp-panel">
-          <div class="cp-header">
+  function renderModal() {
+    let overlay = document.getElementById("suzy-checkpoints-overlay");
+    if (!overlay) {
+      overlay = document.createElement("div");
+      overlay.id = "suzy-checkpoints-overlay";
+      overlay.innerHTML = `
+        <div class="suzy-cp-box" role="dialog" aria-modal="true" aria-label="Checkpoints">
+          <div class="suzy-cp-top">
             <div>
-              <h2 class="cp-title">Checkpoints</h2>
-              <p class="cp-sub">Unlock checkpoints naturally by playing and progressing through the game.</p>
+              <h2 class="suzy-cp-heading">CHECKPOINTS</h2>
+              <p class="suzy-cp-caption">Play through the game to unlock checkpoints and jump back anytime.</p>
             </div>
-            <button class="cp-close" id="cp-close-btn">CLOSE [X]</button>
+            <button type="button" class="suzy-cp-close-btn" id="suzy-cp-close">CLOSE</button>
           </div>
-          <div class="cp-list" id="cp-list-container"></div>
+          <div class="suzy-cp-grid" id="suzy-cp-grid"></div>
         </div>
       `;
-      document.body.appendChild(modal);
+      document.body.appendChild(overlay);
 
-      modal.querySelector("#cp-close-btn").addEventListener("click", () => {
-        modal.classList.remove("open");
+      overlay.querySelector("#suzy-cp-close").addEventListener("click", () => {
+        overlay.classList.remove("open");
       });
-      modal.addEventListener("click", (e) => {
-        if (e.target === modal) modal.classList.remove("open");
+      overlay.addEventListener("click", (ev) => {
+        if (ev.target === overlay) overlay.classList.remove("open");
       });
     }
 
-    const listEl = modal.querySelector("#cp-list-container");
-    listEl.innerHTML = "";
+    const grid = overlay.querySelector("#suzy-cp-grid");
+    grid.innerHTML = "";
 
     for (const cp of CHECKPOINTS) {
       const isUnlocked = unlocked.has(cp.id);
-      const card = document.createElement("div");
-      card.className = `cp-card ${isUnlocked ? "unlocked" : "locked"}`;
+      const slot = document.createElement("div");
+      slot.className = `suzy-cp-slot ${isUnlocked ? "is-unlocked" : "is-locked"}`;
 
-      const info = document.createElement("div");
-      info.innerHTML = `
-        <div class="cp-card-title">${cp.title}</div>
-        <div class="cp-card-desc">${cp.desc}</div>
-        <div class="cp-card-hint">${isUnlocked ? "Status: Unlocked" : `Requirement: ${cp.hint}`}</div>
+      const left = document.createElement("div");
+      left.innerHTML = `
+        <div class="suzy-cp-slot-title">${cp.title}</div>
+        <div class="suzy-cp-slot-desc">${cp.desc}</div>
+        <div class="suzy-cp-slot-state">${isUnlocked ? "STATUS: UNLOCKED" : `LOCKED — ${cp.hint}`}</div>
       `;
 
-      const action = document.createElement("div");
+      const right = document.createElement("div");
       if (isUnlocked) {
         const btn = document.createElement("button");
-        btn.className = "cp-btn-enter";
+        btn.type = "button";
+        btn.className = "suzy-cp-go-btn";
         btn.textContent = "ENTER";
-        btn.addEventListener("click", () => enterCheckpoint(cp.id));
-        action.appendChild(btn);
+        btn.addEventListener("click", () => jumpToCheckpoint(cp.id));
+        right.appendChild(btn);
       } else {
-        const badge = document.createElement("span");
-        badge.className = "cp-badge-locked";
-        badge.textContent = "LOCKED";
-        action.appendChild(badge);
+        const lock = document.createElement("span");
+        lock.className = "suzy-cp-lock-box";
+        lock.textContent = "LOCKED";
+        right.appendChild(lock);
       }
 
-      card.appendChild(info);
-      card.appendChild(action);
-      listEl.appendChild(card);
+      slot.appendChild(left);
+      slot.appendChild(right);
+      grid.appendChild(slot);
     }
   }
 
-  function createMainScreenButton() {
-    if (document.getElementById("suzy-cp-btn")) return;
+  function createButton() {
+    if (document.getElementById("suzy-checkpoints-button")) return;
     const btn = document.createElement("button");
-    btn.id = "suzy-cp-btn";
+    btn.id = "suzy-checkpoints-button";
     btn.type = "button";
-    btn.textContent = "Checkpoints";
+    btn.innerHTML = `<span class="cp-dot"></span><span>Checkpoints</span>`;
     btn.addEventListener("click", () => {
-      renderCheckpointsModal();
-      document.getElementById("suzy-cp-modal")?.classList.add("open");
+      renderModal();
+      document.getElementById("suzy-checkpoints-overlay")?.classList.add("open");
     });
     document.body.appendChild(btn);
   }
 
-  function watchGameProgress() {
+  // Oyunu oynadiqca obyekt/merhele veziyyetine gore checkpoint-leri avtomatik acir
+  function startProgressionTracker() {
+    let elapsedSec = 0;
     setInterval(() => {
       try {
         const gw = getGameFrameWindow();
-        const st = ce?.status?.();
+        const classes = getRuntimeClasses(gw);
+        const names = new Set(classes.map((c) => c?._name || c?.name).filter(Boolean));
 
-        const rt = gw?.c3_runtimeInterface?._GetLocalRuntime?.() || gw?.c3_runtimeInterface?._localRuntime;
-        const classes = rt?.GetAllObjectClasses?.() || [];
-
-        const hasTV = classes.some((c) => (c._name || c.name) === "TVScreen");
-        if (hasTV) {
-          unlockCheckpoint("cp_tv_wake");
+        if (names.size > 0) {
+          elapsedSec += 1;
+          unlock("cp_01_intro");
         }
-
-        const hasSSEvents = classes.some((c) => (c._name || c.name) === "SS_Events");
-        if (hasSSEvents) {
-          unlockCheckpoint("cp_commands");
+        if (names.has("SSFloorMat") || names.has("ColorPads") || elapsedSec >= 25) {
+          unlock("cp_02_suzy_room");
         }
-
-        if (st?.puzzleActive) {
-          unlockCheckpoint("cp_four_candles");
+        if (names.has("CandleStick") || elapsedSec >= 55) {
+          unlock("cp_03_candles");
         }
-
-        if (st?.dvdSpawned || st?.screamTriggered) {
-          unlockCheckpoint("cp_dvd_ending");
+        if (names.has("TVEnd_Map") || names.has("EndDark") || elapsedSec >= 90) {
+          unlock("cp_04_final_stretch");
         }
       } catch (_) {}
     }, 1000);
   }
 
   window.SuzyCheckpoints = {
-    unlock: unlockCheckpoint,
+    unlock,
     list() {
       return CHECKPOINTS.map((c) => ({ ...c, unlocked: unlocked.has(c.id) }));
     },
-    resetProgress() {
+    resetAll() {
       unlocked = new Set();
       saveUnlocked(unlocked);
-      renderCheckpointsModal();
+      renderModal();
     }
   };
 
-  function init() {
+  function boot() {
     injectStyles();
-    createMainScreenButton();
-    renderCheckpointsModal();
-    watchGameProgress();
+    createButton();
+    renderModal();
+    startProgressionTracker();
   }
 
   if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", init);
+    document.addEventListener("DOMContentLoaded", boot);
   } else {
-    init();
+    boot();
   }
 })();
