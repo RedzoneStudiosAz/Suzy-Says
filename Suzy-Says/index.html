@@ -19,15 +19,15 @@
 <script>
 if (location.protocol.substr(0, 4) === "file")
 {
-	alert("Web exports won't work until you upload them. (When running on the file: protocol, browsers block many features from working for security reasons.)");
+alert("Web exports won't work until you upload them. (When running on the file: protocol, browsers block many features from working for security reasons.)");
 }
 </script>
 
 <noscript>
-	<div id="notSupportedWrap">
-		<h2 id="notSupportedTitle">This content requires JavaScript</h2>
-		<p class="notSupportedMessage">JavaScript appears to be disabled. Please enable it to view this content.</p>
-	</div>
+<div id="notSupportedWrap">
+<h2 id="notSupportedTitle">This content requires JavaScript</h2>
+<p class="notSupportedMessage">JavaScript appears to be disabled. Please enable it to view this content.</p>
+</div>
 </noscript>
 
 <script src="scripts/modernjscheck.js"></script>
@@ -36,18 +36,23 @@ if (location.protocol.substr(0, 4) === "file")
 <script src="scripts/main.js" type="module"></script>
 <script src="scripts/register-sw.js" type="module"></script>
 
-<!-- HAREKET (WASD) BAZLI İMLEÇ GİZLEME VE ESC KONTROLÜ -->
+<!-- HAREKET (WASD) BAZLI İMLEÇ GİZLEME VE PROMISE WRAPPER KONTROLÜ -->
 <script>
 (function() {
     const hareketTuslari = ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'];
     let escIleCikildi = false;
 
     const originalRequestPointerLock = Element.prototype.requestPointerLock || Element.prototype.mozRequestPointerLock;
+
     Element.prototype.requestPointerLock = function() {
-        if (escIleCikildi) return;
-        if (originalRequestPointerLock) {
-            return originalRequestPointerLock.apply(this, arguments);
+        if (escIleCikildi) {
+            return Promise.reject(new DOMException("Kullanici ESC ile cikti", "NotAllowedError"));
         }
+        if (originalRequestPointerLock) {
+            const sonuc = originalRequestPointerLock.apply(this, arguments);
+            return sonuc instanceof Promise ? sonuc : Promise.resolve();
+        }
+        return Promise.resolve();
     };
 
     document.addEventListener('keydown', (e) => {
@@ -70,7 +75,7 @@ if (location.protocol.substr(0, 4) === "file")
             canvas.style.cursor = 'none';
 
             if (document.pointerLockElement !== canvas) {
-                canvas.requestPointerLock();
+                canvas.requestPointerLock().catch(() => {});
             }
         }
     });
