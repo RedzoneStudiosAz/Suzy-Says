@@ -32,7 +32,6 @@
 
   const origReqPL = Element.prototype.requestPointerLock;
   Element.prototype.requestPointerLock = function(...args) {
-    // Eğer 2 kere ESC basıldıysa oyunun kendi otomatik kilit isteklerini engelle
     if (ikiKereEscBasildi) {
       return Promise.resolve();
     }
@@ -44,16 +43,18 @@
   function c3SiqnalGonder(handler, data) {
     const rt = window.c3_runtimeInterface;
     if (!rt) return;
-    if (typeof rt._OnLocalRuntimeMessageFromDOM === "function") {
-      rt._OnLocalRuntimeMessageFromDOM({
-        type: "event",
-        component: "mouse",
-        handler: handler,
-        dispatchOpts: null,
-        data: data,
-        responseId: null
-      });
-    }
+    try {
+      if (typeof rt._OnLocalRuntimeMessageFromDOM === "function") {
+        rt._OnLocalRuntimeMessageFromDOM({
+          type: "event",
+          component: "mouse",
+          handler: handler,
+          dispatchOpts: null,
+          data: data,
+          responseId: null
+        });
+      }
+    } catch (err) {}
   }
 
   function kursoruGizleVeKilitle() {
@@ -84,7 +85,6 @@
       return;
     }
 
-    // Hareket tuşlarına (WASD veya Space) basıldığında kilit modunu sıfırla ve kursoru gizle
     if (["KeyW", "KeyA", "KeyS", "KeyD", "Space"].includes(e.code)) {
       escSayaci = 0;
       ikiKereEscBasildi = false;
@@ -99,7 +99,6 @@
     if (canvas) canvas.focus();
 
     if (ikiKereEscBasildi) {
-      // 2 kere ESC basılmışsa ekrana tıklayınca kursor GİZLENMESİN
       if (canvas) canvas.style.cursor = "default";
       return;
     }
@@ -118,21 +117,33 @@
       escSayaci = 0;
       ikiKereEscBasildi = false;
     } else if (escSayaci === 0) {
-      // Tarayıcı kendi ESC ile kilidi açtıysa 1. ESC olarak kaydet
       escSayaci = 1;
     }
     c3SiqnalGonder("pointer-lock-change", { hasPointerLock: kilidli });
   });
 
-  // Fare hareket ettiğinde Construct 3'ün beklediği 'wrapper-pointer-lock-movement' sinyalini gönder
-  window.addEventListener("mousemove", (e) => {
-    if (document.pointerLockElement) {
+  // Kamera dönüşü için hem pointermove hem mousemove yakala (Chrome/Edge PointerLock uyumu)
+  let sonHareketZamani = 0;
+  function fareHareketiniIlet(e) {
+    if (!document.pointerLockElement) return;
+    const simdi = performance.now();
+    // pointermove ve mousemove aynı karede çift tetiklenirse birini atla
+    if (e.type === "mousemove" && simdi - sonHareketZamani < 4) return;
+    if (e.type === "pointermove") sonHareketZamani = simdi;
+
+    const mx = e.movementX || 0;
+    const my = e.movementY || 0;
+    if (mx !== 0 || my !== 0) {
+      c3SiqnalGonder("pointer-lock-change", { hasPointerLock: true });
       c3SiqnalGonder("wrapper-pointer-lock-movement", {
-        movementX: e.movementX || 0,
-        movementY: e.movementY || 0
+        movementX: mx,
+        movementY: my
       });
     }
-  });
+  }
+
+  window.addEventListener("pointermove", fareHareketiniIlet, true);
+  window.addEventListener("mousemove", fareHareketiniIlet, true);
 </script>
 </head> 
 <body>
