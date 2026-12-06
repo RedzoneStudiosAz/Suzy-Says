@@ -36,54 +36,59 @@ alert("Web exports won't work until you upload them. (When running on the file: 
 <script src="scripts/main.js" type="module"></script>
 <script src="scripts/register-sw.js" type="module"></script>
 
-<!-- HAREKET (WASD) BAZLI İMLEÇ GİZLEME VE PROMISE WRAPPER KONTROLÜ -->
+<!-- CONSTRUCT 3 TAM UYUMLU POINTER LOCK WRAPPER -->
 <script>
 (function() {
     const hareketTuslari = ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'];
-    let escIleCikildi = false;
+    let kilitEngelli = false;
 
-    const originalRequestPointerLock = Element.prototype.requestPointerLock || Element.prototype.mozRequestPointerLock;
+    const origRequestPointerLock = Element.prototype.requestPointerLock;
 
-    Element.prototype.requestPointerLock = function() {
-        if (escIleCikildi) {
-            return Promise.reject(new DOMException("Kullanici ESC ile cikti", "NotAllowedError"));
+    // 1. Wrapper: Oyunun kendi tıklama/devam et isteklerine izin verir, sadece zorla kilitlemeleri kontrol eder
+    Element.prototype.requestPointerLock = function(options) {
+        if (kilitEngelli) {
+            return Promise.resolve();
         }
-        if (originalRequestPointerLock) {
-            const sonuc = originalRequestPointerLock.apply(this, arguments);
-            return sonuc instanceof Promise ? sonuc : Promise.resolve();
+        if (origRequestPointerLock) {
+            return options !== undefined
+                ? origRequestPointerLock.call(this, options)
+                : origRequestPointerLock.call(this);
         }
         return Promise.resolve();
     };
 
-    document.addEventListener('keydown', (e) => {
+    // 2. Hareket (WASD) başladığında engeli kaldır ve gerçek kilidi başlat
+    window.addEventListener('keydown', (e) => {
         const canvas = document.querySelector('canvas');
         if (!canvas) return;
 
-        if (e.key === 'Escape') {
-            escIleCikildi = true;
-            if (document.pointerLockElement) {
-                document.exitPointerLock();
-            }
-            document.body.style.cursor = 'default';
-            canvas.style.cursor = 'default';
-            return;
-        }
-
         if (hareketTuslari.includes(e.code)) {
-            escIleCikildi = false;
+            kilitEngelli = false;
             document.body.style.cursor = 'none';
             canvas.style.cursor = 'none';
 
-            if (document.pointerLockElement !== canvas) {
-                canvas.requestPointerLock().catch(() => {});
+            if (document.pointerLockElement !== canvas && origRequestPointerLock) {
+                origRequestPointerLock.call(canvas, { unadjustedMovement: true }).catch(() => {
+                    origRequestPointerLock.call(canvas).catch(() => {});
+                });
             }
         }
-    });
+    }, true);
 
+    // 3. Ekrana tıklandığında (Durduruldu menüsünde Devam Et'e basıldığında) kilidin açılmasına izin ver
+    window.addEventListener('mousedown', () => {
+        kilitEngelli = false;
+    }, true);
+
+    // 4. Tarayıcı kilit durumunu (ESC ile çıkışı) gerçek zamanlı takip et
     document.addEventListener('pointerlockchange', () => {
         const canvas = document.querySelector('canvas');
-        if (!document.pointerLockElement) {
-            escIleCikildi = true;
+        if (document.pointerLockElement === canvas) {
+            // Oyun içi kilit aktif -> İmleci gizle, kamera dönsün
+            document.body.style.cursor = 'none';
+            if (canvas) canvas.style.cursor = 'none';
+        } else {
+            // ESC ile kilitten çıkıldı -> İmleci hemen göster, oyun Durduruldu menüsünü normal açsın
             document.body.style.cursor = 'default';
             if (canvas) canvas.style.cursor = 'default';
         }
