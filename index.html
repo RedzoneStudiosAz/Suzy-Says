@@ -7,16 +7,17 @@
     <link rel="icon" type="image/png" href="Suzy-Says/icons/icon-512.png">
     <style>
         * { box-sizing: border-box; margin: 0; padding: 0; }
+        html, body { cursor: default !important; }
         body { background: radial-gradient(circle at top, #1e132b 0%, #0b0710 100%); color: #f3f4f6; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; min-height: 100vh; display: flex; flex-direction: column; align-items: center; }
         .main-container { width: 95%; max-width: 1180px; margin-top: 24px; margin-bottom: 24px; display: flex; flex-direction: column; gap: 14px; flex: 1; }
-        .game-wrapper { position: relative; width: 100%; aspect-ratio: 16 / 9; background: #000; border-radius: 16px; overflow: hidden; border: 2px solid rgba(236, 72, 153, 0.35); box-shadow: 0 20px 50px rgba(0, 0, 0, 0.7), 0 0 30px rgba(236, 72, 153, 0.15); }
+        .game-wrapper { position: relative; width: 100%; aspect-ratio: 16 / 9; background: #000; border-radius: 16px; overflow: hidden; border: 2px solid rgba(236, 72, 153, 0.35); box-shadow: 0 20px 50px rgba(0, 0, 0, 0.7), 0 0 30px rgba(236, 72, 153, 0.15); cursor: default !important; }
         iframe { width: 100%; height: 100%; border: none; display: block; }
         .game-bar { background: #160f21; border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 14px; padding: 14px 20px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; }
         .game-info { display: flex; align-items: center; gap: 12px; }
         .game-info img { width: 44px; height: 44px; border-radius: 10px; border: 1px solid rgba(236, 72, 153, 0.5); }
         .game-title h2 { font-size: 19px; color: #fff; }
         .actions { display: flex; gap: 10px; }
-        .btn { background: #251a36; color: #e5e7eb; border: 1px solid rgba(255, 255, 255, 0.12); padding: 10px 16px; border-radius: 10px; font-size: 14px; font-weight: 600; cursor: pointer; transition: all 0.2s ease; display: flex; align-items: center; gap: 6px; }
+        .btn { background: #251a36; color: #e5e7eb; border: 1px solid rgba(255, 255, 255, 0.12); padding: 10px 16px; border-radius: 10px; font-size: 14px; font-weight: 600; cursor: pointer !important; transition: all 0.2s ease; display: flex; align-items: center; gap: 6px; }
         .btn:hover { background: #33234a; border-color: #ec4899; color: #fff; }
         .btn-primary { background: linear-gradient(135deg, #ec4899 0%, #db2777 100%); border: none; color: #fff; box-shadow: 0 4px 15px rgba(236, 72, 153, 0.4); }
         footer { width: 100%; text-align: center; padding: 16px; font-size: 14px; color: #9ca3af; border-top: 1px solid rgba(255, 255, 255, 0.05); margin-top: auto; }
@@ -36,7 +37,7 @@
     <div id="escBildiris">Tam ekrandan çıxmaq üçün <b>ESC</b> düyməsini bir daha basın</div>
     <div class="main-container">
         <div class="game-wrapper" id="gameContainer">
-            <iframe id="oyunFrame" src="Suzy-Says/index.html" allow="autoplay; fullscreen"></iframe>
+            <iframe id="oyunFrame" src="Suzy-Says/index.html" allow="autoplay; fullscreen; pointer-lock"></iframe>
         </div>
         <div class="game-bar">
             <div class="game-info">
@@ -53,8 +54,18 @@
     <script>
         let sonEscVaxti = 0;
 
+        // Ana səhifədə hara kliklənirsə kliklənsin kursor heç vaxt gizlənməsin
+        window.addEventListener("pointerdown", () => {
+            document.documentElement.style.cursor = "default";
+            document.body.style.cursor = "default";
+            if (document.pointerLockElement) {
+                document.exitPointerLock();
+            }
+        }, true);
+
         async function tamEkranEt() {
             const container = document.getElementById("gameContainer");
+            const frame = document.getElementById("oyunFrame");
             try {
                 if (container.requestFullscreen) await container.requestFullscreen();
                 else if (container.webkitRequestFullscreen) await container.webkitRequestFullscreen();
@@ -65,6 +76,7 @@
             if (screen.orientation && screen.orientation.lock) {
                 screen.orientation.lock("landscape").catch(() => {});
             }
+            if (frame) frame.focus();
         }
 
         function escYoxla() {
