@@ -1,0 +1,36 @@
+<svg viewBox="0 0 140 165" width="140" height="165" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="suzyPink" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#ff7ad2"/>
+      <stop offset="100%" stop-color="#e536a5"/>
+    </linearGradient>
+    <linearGradient id="suzyGearPink" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#ff69c9"/>
+      <stop offset="100%" stop-color="#d92b99"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Ağ xarici baloncuk konturu -->
+  <g stroke="#ffffff" stroke-width="18" stroke-linejoin="round" stroke-linecap="round" fill="none">
+    <path d="M 44 18 L 106 53 L 44 88 Z"/>
+    <circle cx="72" cy="122" r="18"/>
+    <path d="M72 95 v9 M72 140 v9 M45 122 h9 M90 122 h9 M53 103 l6 6 M85 135 l6 6 M91 103 l-6 6 M59 135 l-6 6"/>
+  </g>
+
+  <!-- Tünd bənövşəyi daxili haşiyə -->
+  <g stroke="#3c0852" stroke-width="10" stroke-linejoin="round" stroke-linecap="round" fill="none">
+    <path d="M 44 18 L 106 53 L 44 88 Z"/>
+    <circle cx="72" cy="122" r="18"/>
+    <path d="M72 95 v9 M72 140 v9 M45 122 h9 M90 122 h9 M53 103 l6 6 M85 135 l6 6 M91 103 l-6 6 M59 135 l-6 6"/>
+  </g>
+
+  <!-- Çəhrayı dolğu -->
+  <path d="M 44 18 L 106 53 L 44 88 Z" fill="url(#suzyPink)" stroke="#ff8cd8" stroke-width="3" stroke-linejoin="round"/>
+  <circle cx="72" cy="122" r="18" fill="url(#suzyGearPink)" stroke="#ff8cd8" stroke-width="3"/>
+  <g stroke="url(#suzyGearPink)" stroke-width="7" stroke-linecap="round">
+    <path d="M72 95 v9 M72 140 v9 M45 122 h9 M90 122 h9 M53 103 l6 6 M85 135 l6 6 M91 103 l-6 6 M59 135 l-6 6"/>
+  </g>
+
+  <!-- Çarkın mərkəz dəliyi -->
+  <circle cx="72" cy="122" r="7" fill="#290638" stroke="#3c0852" stroke-width="2.5"/>
+</svg>
