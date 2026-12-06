@@ -27,13 +27,12 @@
     return origReqFS.apply(this, args).catch(() => {});
   };
 
-  let ikiKereEscBasildi = false;
-  let escSayaci = 0;
+  let wasdAktivdir = false;
 
   const origReqPL = Element.prototype.requestPointerLock;
   Element.prototype.requestPointerLock = function(...args) {
-    // Eğer 2 kere ESC basıldıysa oyunun kendi otomatik kilit isteklerini engelle
-    if (ikiKereEscBasildi) {
+    // Sadece WASD ile hareket başlatıldıysa kilitlenmeye izin ver, tıklamalarda engelle
+    if (!wasdAktivdir) {
       return Promise.resolve();
     }
     const res = origReqPL.apply(this, args);
@@ -57,7 +56,6 @@
   }
 
   function kursoruGizleVeKilitle() {
-    if (ikiKereEscBasildi) return;
     const canvas = document.querySelector("canvas");
     if (canvas) {
       canvas.focus();
@@ -68,14 +66,11 @@
     }
   }
 
-  // Klavye kontrolü: ESC sayacı ve WASD/Space hareketi
+  // Klavye kontrolü: ESC kursoru açar, sadece W A S D kursoru gizler
   window.addEventListener("keydown", (e) => {
     if (e.code === "Escape") {
       if (window.parent) window.parent.postMessage("esc_basildi", "*");
-      escSayaci++;
-      if (escSayaci >= 2) {
-        ikiKereEscBasildi = true;
-      }
+      wasdAktivdir = false;
       const canvas = document.querySelector("canvas");
       if (canvas) canvas.style.cursor = "default";
       if (document.pointerLockElement) {
@@ -84,27 +79,23 @@
       return;
     }
 
-    // Hareket tuşlarına (WASD veya Space) basıldığında kilit modunu sıfırla ve kursoru gizle
-    if (["KeyW", "KeyA", "KeyS", "KeyD", "Space"].includes(e.code)) {
-      escSayaci = 0;
-      ikiKereEscBasildi = false;
+    // Yalnız W, A, S, D basıldığında kursor gizlensin ve ekran dönsün
+    if (["KeyW", "KeyA", "KeyS", "KeyD"].includes(e.code)) {
+      wasdAktivdir = true;
       kursoruGizleVeKilitle();
     }
   }, true);
 
-  // Ekrana tıklandığında: 2 kere ESC basılmadıysa kursoru gizle ve oyuna dön
+  // Mouse ile nereye basılırsa basılsın kursor GÖZÜKSÜN
   window.addEventListener("pointerdown", () => {
     window.focus();
     const canvas = document.querySelector("canvas");
-    if (canvas) canvas.focus();
-
-    if (ikiKereEscBasildi) {
-      // 2 kere ESC basılmışsa ekrana tıklayınca kursor GİZLENMESİN
-      if (canvas) canvas.style.cursor = "default";
-      return;
+    if (canvas) {
+      canvas.focus();
+      if (!document.pointerLockElement) {
+        canvas.style.cursor = "default";
+      }
     }
-
-    kursoruGizleVeKilitle();
   }, true);
 
   // PointerLock değiştiğinde Construct 3'e bildir
@@ -114,12 +105,8 @@
     if (canvas) {
       canvas.style.cursor = kilidli ? "none" : "default";
     }
-    if (kilidli) {
-      escSayaci = 0;
-      ikiKereEscBasildi = false;
-    } else if (escSayaci === 0) {
-      // Tarayıcı kendi ESC ile kilidi açtıysa 1. ESC olarak kaydet
-      escSayaci = 1;
+    if (!kilidli) {
+      wasdAktivdir = false;
     }
     c3SiqnalGonder("pointer-lock-change", { hasPointerLock: kilidli });
   });
