@@ -2,102 +2,163 @@
 <html>
 <head>
     <meta charset="UTF-8">
-	<title>Suzy Says!</title>
-	<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0, user-scalable=no">
-	<link rel="icon" type="image/png" href="icons/icon-512.png">
-	<link rel="stylesheet" href="style.css">
-	<script>
-	  if (!window.chrome) window.chrome = {};
-	  if (!window.chrome.webview) {
-	    window.chrome.webview = {
-	      addEventListener: function() {},
-	      removeEventListener: function() {},
-	      postMessage: function() {},
-	      hostObjects: {
-	        sync: new Proxy({}, { get: () => () => {} }),
-	        async: new Proxy({}, { get: () => async () => {} })
-	      }
-	    };
-	  }
-	  if (screen.orientation && screen.orientation.lock) {
-	    screen.orientation.lock = () => Promise.resolve();
-	  }
-	  const origReqFS = Element.prototype.requestFullscreen;
-	  Element.prototype.requestFullscreen = function(...args) {
-	    return origReqFS.apply(this, args).catch(() => {});
-	  };
+<title>Suzy Says!</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<link rel="icon" type="image/png" href="icons/icon-512.png">
+<link rel="stylesheet" href="style.css">
+<style>
+html, body { touch-action: none; user-select: none; -webkit-user-select: none; overflow: hidden; }
+#mobileControls { display: none; position: fixed; inset: 0; pointer-events: none; z-index: 99999; }
+.mob-dpad { position: absolute; bottom: 20px; left: 20px; width: 136px; height: 136px; pointer-events: auto; }
+.mob-btn { position: absolute; width: 44px; height: 44px; background: rgba(236, 72, 153, 0.28); border: 2px solid rgba(255, 255, 255, 0.45); border-radius: 12px; color: #fff; font-family: sans-serif; font-weight: bold; font-size: 14px; display: flex; align-items: center; justify-content: center; backdrop-filter: blur(4px); touch-action: none; }
+.mob-btn:active, .mob-btn.active { background: rgba(236, 72, 153, 0.75); transform: scale(0.94); }
+#btnW { top: 0; left: 46px; }
+#btnS { bottom: 0; left: 46px; }
+#btnA { top: 46px; left: 0; }
+#btnD { top: 46px; right: 0; }
+.mob-actions { position: absolute; bottom: 20px; right: 20px; display: flex; flex-direction: column; gap: 10px; pointer-events: auto; }
+.mob-act-row { display: flex; gap: 10px; }
+.mob-act-btn { width: 52px; height: 52px; background: rgba(30, 19, 43, 0.55); border: 2px solid rgba(236, 72, 153, 0.65); border-radius: 50%; color: #fff; font-family: sans-serif; font-weight: bold; font-size: 12px; display: flex; align-items: center; justify-content: center; backdrop-filter: blur(4px); touch-action: none; }
+.mob-act-btn:active { background: rgba(236, 72, 153, 0.8); transform: scale(0.92); }
+#mobLookZone { position: absolute; top: 0; right: 0; width: 55%; height: 100%; pointer-events: auto; touch-action: none; }
+</style>
+<script>
+  if (!window.chrome) window.chrome = {};
+  if (!window.chrome.webview) {
+    window.chrome.webview = {
+      addEventListener: function() {}, removeEventListener: function() {}, postMessage: function() {},
+      hostObjects: { sync: new Proxy({}, { get: () => () => {} }), async: new Proxy({}, { get: () => async () => {} }) }
+    };
+  }
+  if (screen.orientation && screen.orientation.lock) screen.orientation.lock = () => Promise.resolve();
+  const origReqFS = Element.prototype.requestFullscreen;
+  Element.prototype.requestFullscreen = function(...args) { return origReqFS.apply(this, args).catch(() => {}); };
+  const origReqPL = Element.prototype.requestPointerLock;
+  Element.prototype.requestPointerLock = function(...args) { const res = origReqPL.apply(this, args); return (res && res.catch) ? res.catch(() => {}) : res; };
 
-	  const origReqPL = Element.prototype.requestPointerLock;
-	  Element.prototype.requestPointerLock = function(...args) {
-	    const res = origReqPL.apply(this, args);
-	    if (res && res.catch) return res.catch(() => {});
-	    return res;
-	  };
+  function c3SiqnalGonder(handler, data) {
+    const rt = window.c3_runtimeInterface;
+    if (rt && typeof rt._OnLocalRuntimeMessageFromDOM === "function") {
+      rt._OnLocalRuntimeMessageFromDOM({ type: "event", component: "mouse", handler: handler, dispatchOpts: null, data: data, responseId: null });
+    }
+  }
 
-	  function c3SiqnalGonder(handler, data) {
-	    const rt = window.c3_runtimeInterface;
-	    if (!rt) return;
-	    if (typeof rt._OnLocalRuntimeMessageFromDOM === "function") {
-	      rt._OnLocalRuntimeMessageFromDOM({
-	        type: "event",
-	        component: "mouse",
-	        handler: handler,
-	        dispatchOpts: null,
-	        data: data,
-	        responseId: null
-	      });
-	    }
-	  }
+  const isMobile = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1);
 
-	  let hereketAktivdir = false;
+  // YALNIZ W, A, S, D basıldıqda siçanı gizlət; ESC basıldıqda isə dərhal aç
+  window.addEventListener("keydown", (e) => {
+    if (e.code === "Escape") {
+      if (window.parent) window.parent.postMessage("esc_basildi", "*");
+      if (document.pointerLockElement) {
+        document.exitPointerLock();
+      }
+      return;
+    }
+    if (!isMobile && ["KeyW", "KeyA", "KeyS", "KeyD"].includes(e.code)) {
+      const canvas = document.querySelector("canvas");
+      if (canvas && !document.pointerLockElement) {
+        canvas.focus();
+        canvas.requestPointerLock();
+      }
+    }
+  });
 
-	  // W, A, S, D və ya Space basıldıqda hərəkət rejimini aç və kursoru gizlət
-	  window.addEventListener("keydown", (e) => { if (e.code === "Escape" && window.parent) window.parent.postMessage("esc_basildi", "*");
-	    if (["KeyW", "KeyA", "KeyS", "KeyD", "Space"].includes(e.code)) {
-	      hereketAktivdir = true;
-	      const canvas = document.querySelector("canvas");
-	      if (canvas && !document.pointerLockElement) {
-	        canvas.focus();
-	        canvas.requestPointerLock();
-	      }
-	    }
-	  });
+  // Ekrana klikləyəndə yalnız fokus ver, İMLECİ GİZLƏTMƏ (menyu seçimləri pozulmasın)
+  window.addEventListener("pointerdown", () => {
+    window.focus();
+    const canvas = document.querySelector("canvas");
+    if (canvas) canvas.focus();
+  });
 
-	  // Hərəkət rejimi aktivdirsə və ekrana kliklənərsə yenidən gizlət
-	  window.addEventListener("pointerdown", () => {
-	    window.focus();
-	    const canvas = document.querySelector("canvas");
-	    if (canvas) canvas.focus();
-	    if (hereketAktivdir && canvas && !document.pointerLockElement) {
-	      canvas.requestPointerLock();
-	    }
-	  });
+  document.addEventListener("pointerlockchange", () => {
+    const kilidli = !!document.pointerLockElement;
+    const canvas = document.querySelector("canvas");
+    if (canvas) canvas.style.cursor = kilidli ? "none" : "default";
+    c3SiqnalGonder("pointer-lock-change", { hasPointerLock: kilidli });
+  });
 
-	  // PointerLock dəyişəndə (ESC və ya kilid) Construct 3-ə xəbər ver
-	  document.addEventListener("pointerlockchange", () => {
-	    const kilidli = !!document.pointerLockElement;
-	    const canvas = document.querySelector("canvas");
-	    if (canvas) {
-	      canvas.style.cursor = kilidli ? "none" : "default";
-	    }
-	    c3SiqnalGonder("pointer-lock-change", { hasPointerLock: kilidli });
-	  });
+  window.addEventListener("mousemove", (e) => {
+    if (document.pointerLockElement) {
+      c3SiqnalGonder("wrapper-pointer-lock-movement", { movementX: e.movementX || 0, movementY: e.movementY || 0 });
+    }
+  });
 
-	  // Siçan tərpəndikcə Construct 3-ün gözlədiyi dəqiq 'wrapper-pointer-lock-movement' mesajını göndər
-	  window.addEventListener("mousemove", (e) => {
-	    if (document.pointerLockElement) {
-	      c3SiqnalGonder("wrapper-pointer-lock-movement", {
-	        movementX: e.movementX || 0,
-	        movementY: e.movementY || 0
-	      });
-	    }
-	  });
-	</script>
+  window.addEventListener("DOMContentLoaded", () => {
+    if (!isMobile) return;
+    const ui = document.getElementById("mobileControls");
+    if (ui) ui.style.display = "block";
+
+    function tusGonder(type, code, key, keyCode) {
+      const ev = new KeyboardEvent(type, { code: code, key: key, keyCode: keyCode, which: keyCode, bubbles: true });
+      window.dispatchEvent(ev);
+      document.dispatchEvent(ev);
+    }
+
+    function baglaTus(id, code, key, keyCode) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.addEventListener("touchstart", (e) => { e.preventDefault(); el.classList.add("active"); tusGonder("keydown", code, key, keyCode); }, { passive: false });
+      el.addEventListener("touchend", (e) => { e.preventDefault(); el.classList.remove("active"); tusGonder("keyup", code, key, keyCode); }, { passive: false });
+    }
+
+    baglaTus("btnW", "KeyW", "w", 87);
+    baglaTus("btnA", "KeyA", "a", 65);
+    baglaTus("btnS", "KeyS", "s", 83);
+    baglaTus("btnD", "KeyD", "d", 68);
+    baglaTus("btnJump", "Space", " ", 32);
+    baglaTus("btnCrouch", "KeyC", "c", 67);
+    baglaTus("btnInteract", "KeyE", "e", 69);
+
+    const lookZone = document.getElementById("mobLookZone");
+    let lastX = null, lastY = null, lookTouchId = null;
+
+    lookZone.addEventListener("touchstart", (e) => {
+      const t = e.changedTouches[0];
+      lookTouchId = t.identifier; lastX = t.clientX; lastY = t.clientY;
+      c3SiqnalGonder("pointer-lock-change", { hasPointerLock: true });
+    }, { passive: true });
+
+    lookZone.addEventListener("touchmove", (e) => {
+      for (let i = 0; i < e.changedTouches.length; i++) {
+        const t = e.changedTouches[i];
+        if (t.identifier === lookTouchId && lastX !== null) {
+          const dx = (t.clientX - lastX) * 2.2;
+          const dy = (t.clientY - lastY) * 2.2;
+          lastX = t.clientX; lastY = t.clientY;
+          c3SiqnalGonder("wrapper-pointer-lock-movement", { movementX: dx, movementY: dy });
+        }
+      }
+    }, { passive: true });
+
+    lookZone.addEventListener("touchend", (e) => {
+      for (let i = 0; i < e.changedTouches.length; i++) {
+        if (e.changedTouches[i].identifier === lookTouchId) { lookTouchId = null; lastX = null; lastY = null; }
+      }
+    }, { passive: true });
+  });
+</script>
 </head> 
 <body>
-	<script src="scripts/modernjscheck.js"></script>
-	<script src="scripts/supportcheck.js"></script>
-	<script src="scripts/main.js" type="module"></script>
+<div id="mobileControls">
+<div id="mobLookZone"></div>
+<div class="mob-dpad">
+<div class="mob-btn" id="btnW">W</div>
+<div class="mob-btn" id="btnA">A</div>
+<div class="mob-btn" id="btnS">S</div>
+<div class="mob-btn" id="btnD">D</div>
+</div>
+<div class="mob-actions">
+<div class="mob-act-row">
+<div class="mob-act-btn" id="btnInteract">E</div>
+<div class="mob-act-btn" id="btnCrouch">ƏYİL</div>
+</div>
+<div class="mob-act-row" style="justify-content: flex-end;">
+<div class="mob-act-btn" id="btnJump" style="width:62px;height:62px;background:rgba(236,72,153,0.45);">TULLAN</div>
+</div>
+</div>
+</div>
+<script src="scripts/modernjscheck.js"></script>
+<script src="scripts/supportcheck.js"></script>
+<script src="scripts/main.js" type="module"></script>
 </body> 
 </html>
-
