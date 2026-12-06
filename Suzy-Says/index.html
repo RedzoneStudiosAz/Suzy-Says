@@ -27,12 +27,12 @@
     return origReqFS.apply(this, args).catch(() => {});
   };
 
-  let wasdAktivdir = false;
+  let escBasilib = false;
 
   const origReqPL = Element.prototype.requestPointerLock;
   Element.prototype.requestPointerLock = function(...args) {
-    // Sadece WASD ile hareket başlatıldıysa kilitlenmeye izin ver, tıklamalarda engelle
-    if (!wasdAktivdir) {
+    // Eger istifadeci ESC basib cixibsa, yeniden WASD basana qeder avtomatik kilidleme
+    if (escBasilib) {
       return Promise.resolve();
     }
     const res = origReqPL.apply(this, args);
@@ -66,11 +66,10 @@
     }
   }
 
-  // Klavye kontrolü: ESC kursoru açar, sadece W A S D kursoru gizler
   window.addEventListener("keydown", (e) => {
     if (e.code === "Escape") {
       if (window.parent) window.parent.postMessage("esc_basildi", "*");
-      wasdAktivdir = false;
+      escBasilib = true;
       const canvas = document.querySelector("canvas");
       if (canvas) canvas.style.cursor = "default";
       if (document.pointerLockElement) {
@@ -79,14 +78,14 @@
       return;
     }
 
-    // Yalnız W, A, S, D basıldığında kursor gizlensin ve ekran dönsün
+    // Yalniz W, A, S, D basildiqda kursor gizlensin ve ekran donsun
     if (["KeyW", "KeyA", "KeyS", "KeyD"].includes(e.code)) {
-      wasdAktivdir = true;
+      escBasilib = false;
       kursoruGizleVeKilitle();
     }
   }, true);
 
-  // Mouse ile nereye basılırsa basılsın kursor GÖZÜKSÜN
+  // Kliklemelerde kursor hemişe aciq qalsin
   window.addEventListener("pointerdown", () => {
     window.focus();
     const canvas = document.querySelector("canvas");
@@ -98,7 +97,6 @@
     }
   }, true);
 
-  // PointerLock değiştiğinde Construct 3'e bildir
   document.addEventListener("pointerlockchange", () => {
     const kilidli = !!document.pointerLockElement;
     const canvas = document.querySelector("canvas");
@@ -106,12 +104,11 @@
       canvas.style.cursor = kilidli ? "none" : "default";
     }
     if (!kilidli) {
-      wasdAktivdir = false;
+      escBasilib = true;
     }
     c3SiqnalGonder("pointer-lock-change", { hasPointerLock: kilidli });
   });
 
-  // Fare hareket ettiğinde Construct 3'ün beklediği 'wrapper-pointer-lock-movement' sinyalini gönder
   window.addEventListener("mousemove", (e) => {
     if (document.pointerLockElement) {
       c3SiqnalGonder("wrapper-pointer-lock-movement", {
