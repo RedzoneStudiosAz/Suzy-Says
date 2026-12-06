@@ -256,7 +256,6 @@
     if (modal) modal.classList.remove("open");
 
     const gw = getGameFrameWindow();
-    const ce = gw?.SuzyCustomEnding;
 
     if (cpId === "cp_tv_wake") {
       ce?.setTV?.("Static", 0);
@@ -352,7 +351,6 @@
     setInterval(() => {
       try {
         const gw = getGameFrameWindow();
-        const ce = gw?.SuzyCustomEnding;
         const st = ce?.status?.();
 
         const rt = gw?.c3_runtimeInterface?._GetLocalRuntime?.() || gw?.c3_runtimeInterface?._localRuntime;
