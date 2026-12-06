@@ -768,5 +768,15 @@
     "pol": "...",
     "tur": "...",
     "aze": "..."
+  },
+  "ENDING_BROKEN": {
+    "aze": "DVD sindi. Artiq hec ne oxudula bilmez.",
+    "eng": "The DVD snapped. Nothing can play anymore.",
+    "tur": "DVD kirildi. Artik hicbir sey oynatilamaz."
+  },
+  "DVD_FOUND": {
+    "aze": "TV sondu... ve ortada bir DVD gorundu.",
+    "eng": "The TV shut off... and a DVD appeared.",
+    "tur": "TV kapandi... ve ortaya bir DVD cikti."
   }
 }
