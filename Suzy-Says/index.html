@@ -1,100 +1,143 @@
 <!DOCTYPE html>
 <html>
 <head>
-<meta charset="UTF-8">
+    <meta charset="UTF-8">
 <title>Suzy Says!</title>
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0, user-scalable=no, viewport-fit=cover">
-
-<meta name="generator" content="Scirra Construct">
-<link rel="manifest" href="appmanifest.json">
-<link rel="apple-touch-icon" sizes="128x128" href="icons/icon-128.png">
-<link rel="apple-touch-icon" sizes="256x256" href="icons/icon-256.png">
-<link rel="apple-touch-icon" sizes="512x512" href="icons/icon-512.png">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0, user-scalable=no">
 <link rel="icon" type="image/png" href="icons/icon-512.png">
-
 <link rel="stylesheet" href="style.css">
-</head>
-<body>
-
 <script>
-if (location.protocol.substr(0, 4) === "file")
-{
-alert("Web exports won't work until you upload them. (When running on the file: protocol, browsers block many features from working for security reasons.)");
-}
+  if (!window.chrome) window.chrome = {};
+  if (!window.chrome.webview) {
+    window.chrome.webview = {
+      addEventListener: function() {},
+      removeEventListener: function() {},
+      postMessage: function() {},
+      hostObjects: {
+        sync: new Proxy({}, { get: () => () => {} }),
+        async: new Proxy({}, { get: () => async () => {} })
+      }
+    };
+  }
+  if (screen.orientation && screen.orientation.lock) {
+    screen.orientation.lock = () => Promise.resolve();
+  }
+  const origReqFS = Element.prototype.requestFullscreen;
+  Element.prototype.requestFullscreen = function(...args) {
+    return origReqFS.apply(this, args).catch(() => {});
+  };
+
+  let ikiKereEscBasildi = false;
+  let escSayaci = 0;
+
+  const origReqPL = Element.prototype.requestPointerLock;
+  Element.prototype.requestPointerLock = function(...args) {
+    // Eğer 2 kere ESC basıldıysa oyunun kendi otomatik kilit isteklerini engelle
+    if (ikiKereEscBasildi) {
+      return Promise.resolve();
+    }
+    const res = origReqPL.apply(this, args);
+    if (res && res.catch) return res.catch(() => {});
+    return res;
+  };
+
+  function c3SiqnalGonder(handler, data) {
+    const rt = window.c3_runtimeInterface;
+    if (!rt) return;
+    if (typeof rt._OnLocalRuntimeMessageFromDOM === "function") {
+      rt._OnLocalRuntimeMessageFromDOM({
+        type: "event",
+        component: "mouse",
+        handler: handler,
+        dispatchOpts: null,
+        data: data,
+        responseId: null
+      });
+    }
+  }
+
+  function kursoruGizleVeKilitle() {
+    if (ikiKereEscBasildi) return;
+    const canvas = document.querySelector("canvas");
+    if (canvas) {
+      canvas.focus();
+      canvas.style.cursor = "none";
+      if (!document.pointerLockElement) {
+        origReqPL.call(canvas);
+      }
+    }
+  }
+
+  // Klavye kontrolü: ESC sayacı ve WASD/Space hareketi
+  window.addEventListener("keydown", (e) => {
+    if (e.code === "Escape") {
+      if (window.parent) window.parent.postMessage("esc_basildi", "*");
+      escSayaci++;
+      if (escSayaci >= 2) {
+        ikiKereEscBasildi = true;
+      }
+      const canvas = document.querySelector("canvas");
+      if (canvas) canvas.style.cursor = "default";
+      if (document.pointerLockElement) {
+        document.exitPointerLock();
+      }
+      return;
+    }
+
+    // Hareket tuşlarına (WASD veya Space) basıldığında kilit modunu sıfırla ve kursoru gizle
+    if (["KeyW", "KeyA", "KeyS", "KeyD", "Space"].includes(e.code)) {
+      escSayaci = 0;
+      ikiKereEscBasildi = false;
+      kursoruGizleVeKilitle();
+    }
+  }, true);
+
+  // Ekrana tıklandığında: 2 kere ESC basılmadıysa kursoru gizle ve oyuna dön
+  window.addEventListener("pointerdown", () => {
+    window.focus();
+    const canvas = document.querySelector("canvas");
+    if (canvas) canvas.focus();
+
+    if (ikiKereEscBasildi) {
+      // 2 kere ESC basılmışsa ekrana tıklayınca kursor GİZLENMESİN
+      if (canvas) canvas.style.cursor = "default";
+      return;
+    }
+
+    kursoruGizleVeKilitle();
+  }, true);
+
+  // PointerLock değiştiğinde Construct 3'e bildir
+  document.addEventListener("pointerlockchange", () => {
+    const kilidli = !!document.pointerLockElement;
+    const canvas = document.querySelector("canvas");
+    if (canvas) {
+      canvas.style.cursor = kilidli ? "none" : "default";
+    }
+    if (kilidli) {
+      escSayaci = 0;
+      ikiKereEscBasildi = false;
+    } else if (escSayaci === 0) {
+      // Tarayıcı kendi ESC ile kilidi açtıysa 1. ESC olarak kaydet
+      escSayaci = 1;
+    }
+    c3SiqnalGonder("pointer-lock-change", { hasPointerLock: kilidli });
+  });
+
+  // Fare hareket ettiğinde Construct 3'ün beklediği 'wrapper-pointer-lock-movement' sinyalini gönder
+  window.addEventListener("mousemove", (e) => {
+    if (document.pointerLockElement) {
+      c3SiqnalGonder("wrapper-pointer-lock-movement", {
+        movementX: e.movementX || 0,
+        movementY: e.movementY || 0
+      });
+    }
+  });
 </script>
-
-<noscript>
-<div id="notSupportedWrap">
-<h2 id="notSupportedTitle">This content requires JavaScript</h2>
-<p class="notSupportedMessage">JavaScript appears to be disabled. Please enable it to view this content.</p>
-</div>
-</noscript>
-
+</head> 
+<body>
 <script src="scripts/modernjscheck.js"></script>
 <script src="scripts/supportcheck.js"></script>
-<script src="scripts/offlineclient.js" type="module"></script>
 <script src="scripts/main.js" type="module"></script>
-<script src="scripts/register-sw.js" type="module"></script>
-
-<!-- CONSTRUCT 3 TAM UYUMLU POINTER LOCK WRAPPER -->
-<script>
-(function() {
-    const hareketTuslari = ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'];
-    let kilitEngelli = false;
-
-    const origRequestPointerLock = Element.prototype.requestPointerLock;
-
-    // 1. Wrapper: Oyunun kendi tıklama/devam et isteklerine izin verir, sadece zorla kilitlemeleri kontrol eder
-    Element.prototype.requestPointerLock = function(options) {
-        if (kilitEngelli) {
-            return Promise.resolve();
-        }
-        if (origRequestPointerLock) {
-            return options !== undefined
-                ? origRequestPointerLock.call(this, options)
-                : origRequestPointerLock.call(this);
-        }
-        return Promise.resolve();
-    };
-
-    // 2. Hareket (WASD) başladığında engeli kaldır ve gerçek kilidi başlat
-    window.addEventListener('keydown', (e) => {
-        const canvas = document.querySelector('canvas');
-        if (!canvas) return;
-
-        if (hareketTuslari.includes(e.code)) {
-            kilitEngelli = false;
-            document.body.style.cursor = 'none';
-            canvas.style.cursor = 'none';
-
-            if (document.pointerLockElement !== canvas && origRequestPointerLock) {
-                origRequestPointerLock.call(canvas, { unadjustedMovement: true }).catch(() => {
-                    origRequestPointerLock.call(canvas).catch(() => {});
-                });
-            }
-        }
-    }, true);
-
-    // 3. Ekrana tıklandığında (Durduruldu menüsünde Devam Et'e basıldığında) kilidin açılmasına izin ver
-    window.addEventListener('mousedown', () => {
-        kilitEngelli = false;
-    }, true);
-
-    // 4. Tarayıcı kilit durumunu (ESC ile çıkışı) gerçek zamanlı takip et
-    document.addEventListener('pointerlockchange', () => {
-        const canvas = document.querySelector('canvas');
-        if (document.pointerLockElement === canvas) {
-            // Oyun içi kilit aktif -> İmleci gizle, kamera dönsün
-            document.body.style.cursor = 'none';
-            if (canvas) canvas.style.cursor = 'none';
-        } else {
-            // ESC ile kilitten çıkıldı -> İmleci hemen göster, oyun Durduruldu menüsünü normal açsın
-            document.body.style.cursor = 'default';
-            if (canvas) canvas.style.cursor = 'default';
-        }
-    });
-})();
-</script>
-
-</body>
+</body> 
 </html>
